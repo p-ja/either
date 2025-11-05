@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - 'feature/**'
+      - 'bugfix/**'
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Read Java version from .sdkmanrc
+        id: sdkman
+        run: |
+          JAVA_VERSION=$(grep "^java=" .sdkmanrc | cut -d'=' -f2 | cut -d'-' -f1)
+          echo "version=$JAVA_VERSION" >> $GITHUB_OUTPUT
+
+      - name: Set up JDK from .sdkmanrc
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: ${{ steps.sdkman.outputs.version }}
+
+      - name: Build with Maven Wrapper
+        run: ./mvnw clean verify --batch-mode
